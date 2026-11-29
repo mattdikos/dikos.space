@@ -1,31 +1,111 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>dikos.space</title>
-  <meta name="description" content="dikos.space">
-  <meta name="color-scheme" content="light dark">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header id="nav" aria-label="commands"></header>
-  <main id="term" aria-label="terminal session"></main>
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vianočný anielik</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: warm, quiet, festive
+   IDEA: a folded Christmas card with a sealed name inside
+   PICTURE: the draw form itself / the sealed card
+   COLOUR and TYPE: deep pine green, snow white, one berry red; Fraunces + Inter
+   LAYOUT: one centred card column */
+:root{color-scheme:dark;--bg:#000;--card:rgba(20,20,24,.72);--ink:#f4f4f6;--mute:#a3a3ad;--line:#2c2c33;--red:#e0344f;--pine:#9fd3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:clamp(24px,6vw,56px) 16px}
+h1{font:600 clamp(32px,7vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 20px;color:var(--mute)}
+.card{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+input{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
+.main{background:var(--red);color:#fff;width:100%}
+.ghost{background:transparent;color:var(--pine);border:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row b{font-size:17px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:4px 0 8px}
+.big{font:600 clamp(40px,11vw,64px)/1.05 Fraunces,Georgia,serif;color:var(--red);margin:10px 0 4px;text-align:center}
+.seal{text-align:center;padding:28px 0}
+.hide{display:none}
+small{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .5s ease}@keyframes pop{from{transform:scale(.8);opacity:0}}}
+</style></head><body><canvas id="snow"></canvas><main>
 
-  <noscript>
-    <pre class="fallback"><span class="prompt">~$</span> whoami
-matus</pre>
-  </noscript>
+<section id="draw">
+<h1>Vianočný anielik</h1>
+<p>Zadaj mená, vylosuj a každému pošli jeho odkaz. Kto koho má, sa nikde nezobrazí, ani tebe.</p>
+<div class="card" id="form">
+  <div id="names"></div>
+  <button class="ghost" id="add" type="button">+ Pridať meno</button>
+  <div class="err" id="err"></div>
+  <button class="main" id="go" type="button">Vylosovať</button>
+</div>
+<div class="card hide" id="out">
+  <div id="links"></div>
+  <p style="margin:14px 0 6px"><small>Skopíruj správu a pošli ju danému človeku (Messenger, WhatsApp…). Svoj odkaz si otvor sám.</small></p>
+  <button class="ghost" id="again" type="button" style="width:100%">Losovať znova</button>
+</div>
+</section>
 
-  <footer id="colophon">
-    handcrafted by ducks wielding spatulas · est. 2026<br>
-    no VC funding · no cookies · no meetings · no roadmap · contains no almonds
-  </footer>
+<section id="reveal" class="hide">
+<h1 id="hi"></h1>
+<div class="card seal">
+  <div id="closed"><p>Pozri sa, keď sa nikto nedíva.</p><button class="main" id="open" type="button" style="width:auto">Ukázať môjho anielika</button></div>
+  <div id="opened" class="hide"><p style="margin:0">Tento rok obdarúvaš</p><div class="big pop" id="who"></div><small>Psst, nikomu to nehovor.</small></div>
+</div>
+</section>
 
-  <script src="terminal.js" defer></script>
-  <script src="duck.js" defer></script>
-</body>
-</html>
+<script>
+{
+const BASE=location.href.split('#')[0];
+const K='anielik2026';
+const enc=s=>Array.from(new TextEncoder().encode(s)).map((b,i)=>(b^K.charCodeAt(i%K.length)).toString(16).padStart(2,'0')).join('');
+const dec=h=>{const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^K.charCodeAt(i%K.length)));return new TextDecoder().decode(b)};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let count=4;
+const renderInputs=()=>{const old=[...document.querySelectorAll('#names input')].map(i=>i.value);
+  $('names').innerHTML=Array.from({length:count},(_,i)=>`<label for="n${i}">Meno ${i+1}</label><input id="n${i}" autocomplete="off" value="${esc(old[i]||'')}">`).join('')};
+renderInputs();
+$('add').onclick=()=>{count++;renderInputs()};
+const derange=a=>{let p;do{p=[...a];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}while(p.some((x,i)=>x===a[i]));return p};
+$('go').onclick=()=>{
+  const n=[...document.querySelectorAll('#names input')].map(i=>i.value.trim()).filter(Boolean);
+  if(n.length<3){$('err').textContent='Zadaj aspoň 3 mená.';return}
+  if(new Set(n.map(x=>x.toLowerCase())).size!==n.length){$('err').textContent='Mená sa nesmú opakovať.';return}
+  $('err').textContent='';
+  const t=derange(n);
+  const msgs=n.map((g,i)=>({g,m:`Ahoj ${g}, tu je tvoj vianočný anielik 🎁 ${BASE}#a${enc(g+'|'+t[i])}`}));
+  $('links').innerHTML=msgs.map((x,i)=>`<div class="row"><b></b><button class="ghost" data-i="${i}" type="button">Kopírovať správu</button></div>`).join('');
+  [...$('links').querySelectorAll('b')].forEach((b,i)=>b.textContent=msgs[i].g);
+  $('links').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(msgs[btn.dataset.i].m);btn.textContent='Skopírované ✓'}catch(e){btn.textContent='Nepodarilo sa'}});
+  $('form').classList.add('hide');$('out').classList.remove('hide');
+};
+$('again').onclick=()=>{$('out').classList.add('hide');$('form').classList.remove('hide')};
+const show=()=>{
+  const h=location.hash.slice(1);
+  if(!h.startsWith('a'))return;
+  try{const [g,t]=dec(h.slice(1)).split('|');if(!t)return;
+    $('draw').classList.add('hide');$('reveal').classList.remove('hide');
+    $('hi').textContent=`Ahoj ${g}!`;$('who').textContent=t;
+    $('open').onclick=()=>{$('closed').classList.add('hide');$('opened').classList.remove('hide')};
+  }catch(e){}
+};
+show();addEventListener('hashchange',show);
+}
+{
+const c=document.getElementById('snow'),x=c.getContext('2d');let W,H,f=[];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  f=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.2+.6,v:Math.random()*.6+.3,s:Math.random()*Math.PI*2}))};
+const draw=()=>{x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.85)';
+  for(const p of f){x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();
+    if(!still){p.y+=p.v*p.r*.7;p.s+=.01;p.x+=Math.sin(p.s)*.4;if(p.y>H+3){p.y=-3;p.x=Math.random()*W}}}
+  if(!still)requestAnimationFrame(draw)};
+addEventListener('resize',()=>{size();if(still)draw()});size();draw();
+}
+</script>
+</main></body></html>
