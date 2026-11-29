@@ -3,98 +3,74 @@
 <title>Vianočný anielik</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
 <style>
-/* VOICE: warm, quiet, festive
-   IDEA: a folded Christmas card with a sealed name inside
-   PICTURE: the draw form itself / the sealed card
-   COLOUR and TYPE: deep pine green, snow white, one berry red; Fraunces + Inter
-   LAYOUT: one centred card column */
-:root{color-scheme:dark;--bg:#000;--card:rgba(20,20,24,.72);--ink:#f4f4f6;--mute:#a3a3ad;--line:#2c2c33;--red:#e0344f;--pine:#9fd3ff}
+:root{color-scheme:dark;--ink:#f4f4f6;--mute:#a3a3ad;--line:#2c2c33;--red:#e0344f;--gold:#f2c14e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:clamp(24px,6vw,56px) 16px}
-h1{font:600 clamp(32px,7vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px;text-wrap:balance}
-p{margin:0 0 20px;color:var(--mute)}
-.card{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
-label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
-input{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);margin-bottom:12px}
-input:focus,button:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
-button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
-.main{background:var(--red);color:#fff;width:100%}
-.ghost{background:transparent;color:var(--pine);border:1px solid var(--line)}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row b{font-size:17px}
-.err{color:var(--red);font-size:14px;min-height:20px;margin:4px 0 8px}
-.big{font:600 clamp(40px,11vw,64px)/1.05 Fraunces,Georgia,serif;color:var(--red);margin:10px 0 4px;text-align:center}
-.seal{text-align:center;padding:28px 0}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:clamp(28px,7vw,64px) 16px;text-align:center}
+h1{font:600 clamp(34px,8vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 24px;color:var(--mute)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:600 17px Inter,sans-serif;min-height:56px;padding:0 18px;border-radius:14px;cursor:pointer;color:var(--ink);background:rgba(25,25,30,.75);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+button:hover{border-color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--red);border-color:var(--red);color:#fff;margin-top:20px}
 .hide{display:none}
-small{color:var(--mute);font-size:13px}
-@media(prefers-reduced-motion:no-preference){.pop{animation:pop .5s ease}@keyframes pop{from{transform:scale(.8);opacity:0}}}
+.wheel{position:relative;width:min(320px,82vw);aspect-ratio:1;margin:8px auto 0}
+.wheel svg{width:100%;height:100%;transition:transform 4.5s cubic-bezier(.12,.7,.08,1)}
+.pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--gold);filter:drop-shadow(0 2px 4px #000);z-index:2}
+.big{font:600 clamp(44px,12vw,68px)/1.05 Fraunces,Georgia,serif;color:var(--gold);margin:6px 0 8px}
+.pop{animation:pop .6s ease}@keyframes pop{from{transform:scale(.6);opacity:0}}
+small{color:var(--mute);font-size:14px}
+.back{background:transparent;border:0;color:var(--mute);min-height:44px;font-weight:400;font-size:15px;margin-top:18px;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.wheel svg{transition-duration:.01s}.pop{animation:none}}
 </style></head><body><canvas id="snow"></canvas><main>
 
-<section id="draw">
+<section id="pick">
 <h1>Vianočný anielik</h1>
-<p>Zadaj mená, vylosuj a každému pošli jeho odkaz. Kto koho má, sa nikde nezobrazí, ani tebe.</p>
-<div class="card" id="form">
-  <div id="names"></div>
-  <button class="ghost" id="add" type="button">+ Pridať meno</button>
-  <div class="err" id="err"></div>
-  <button class="main" id="go" type="button">Vylosovať</button>
-</div>
-<div class="card hide" id="out">
-  <div id="links"></div>
-  <p style="margin:14px 0 6px"><small>Skopíruj správu a pošli ju danému človeku (Messenger, WhatsApp…). Svoj odkaz si otvor sám.</small></p>
-  <button class="ghost" id="again" type="button" style="width:100%">Losovať znova</button>
-</div>
+<p>Vyber si svoje meno.</p>
+<div class="names" id="names"></div>
 </section>
 
-<section id="reveal" class="hide">
+<section id="spin" class="hide">
 <h1 id="hi"></h1>
-<div class="card seal">
-  <div id="closed"><p>Pozri sa, keď sa nikto nedíva.</p><button class="main" id="open" type="button" style="width:auto">Ukázať môjho anielika</button></div>
-  <div id="opened" class="hide"><p style="margin:0">Tento rok obdarúvaš</p><div class="big pop" id="who"></div><small>Psst, nikomu to nehovor.</small></div>
-</div>
+<p id="sub">Roztoč koleso a zisti, koho obdarúvaš.</p>
+<div class="wheel"><div class="pin"></div><svg id="w" viewBox="-110 -110 220 220"></svg></div>
+<button class="main" id="go" type="button">Roztočiť</button>
+<div id="res" class="hide"><small>Tento rok obdarúvaš</small><div class="big pop" id="who"></div><small>Psst, nikomu to nehovor.</small></div>
+<button class="back" id="back" type="button">Nie som to ja</button>
 </section>
 
 <script>
 {
-const BASE=location.href.split('#')[0];
-const K='anielik2026';
-const enc=s=>Array.from(new TextEncoder().encode(s)).map((b,i)=>(b^K.charCodeAt(i%K.length)).toString(16).padStart(2,'0')).join('');
-const dec=h=>{const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^K.charCodeAt(i%K.length)));return new TextDecoder().decode(b)};
+const NAMES=['Matúš','Karolína','Paulína','Lívia'];
+const SEED=115253643;
+const rng=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(SEED);
+let P;do{P=[...NAMES];for(let i=P.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[P[i],P[j]]=[P[j],P[i]]}}while(P.some((x,i)=>x===NAMES[i]));
 const $=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let count=4;
-const renderInputs=()=>{const old=[...document.querySelectorAll('#names input')].map(i=>i.value);
-  $('names').innerHTML=Array.from({length:count},(_,i)=>`<label for="n${i}">Meno ${i+1}</label><input id="n${i}" autocomplete="off" value="${esc(old[i]||'')}">`).join('')};
-renderInputs();
-$('add').onclick=()=>{count++;renderInputs()};
-const derange=a=>{let p;do{p=[...a];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}while(p.some((x,i)=>x===a[i]));return p};
-$('go').onclick=()=>{
-  const n=[...document.querySelectorAll('#names input')].map(i=>i.value.trim()).filter(Boolean);
-  if(n.length<3){$('err').textContent='Zadaj aspoň 3 mená.';return}
-  if(new Set(n.map(x=>x.toLowerCase())).size!==n.length){$('err').textContent='Mená sa nesmú opakovať.';return}
-  $('err').textContent='';
-  const t=derange(n);
-  const msgs=n.map((g,i)=>({g,m:`Ahoj ${g}, tu je tvoj vianočný anielik 🎁 ${BASE}#a${enc(g+'|'+t[i])}`}));
-  $('links').innerHTML=msgs.map((x,i)=>`<div class="row"><b></b><button class="ghost" data-i="${i}" type="button">Kopírovať správu</button></div>`).join('');
-  [...$('links').querySelectorAll('b')].forEach((b,i)=>b.textContent=msgs[i].g);
-  $('links').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{
-    try{await navigator.clipboard.writeText(msgs[btn.dataset.i].m);btn.textContent='Skopírované ✓'}catch(e){btn.textContent='Nepodarilo sa'}});
-  $('form').classList.add('hide');$('out').classList.remove('hide');
-};
-$('again').onclick=()=>{$('out').classList.add('hide');$('form').classList.remove('hide')};
-const show=()=>{
-  const h=location.hash.slice(1);
-  if(!h.startsWith('a'))return;
-  try{const [g,t]=dec(h.slice(1)).split('|');if(!t)return;
-    $('draw').classList.add('hide');$('reveal').classList.remove('hide');
-    $('hi').textContent=`Ahoj ${g}!`;$('who').textContent=t;
-    $('open').onclick=()=>{$('closed').classList.add('hide');$('opened').classList.remove('hide')};
-  }catch(e){}
-};
-show();addEventListener('hashchange',show);
+const COLS=['#e0344f','#1f6f4a','#f2c14e','#2a5fb0'];
+let me=null,spun=false,rot=0;
+$('names').innerHTML=NAMES.map((n,i)=>`<button type="button" data-i="${i}">${n}</button>`).join('');
+$('names').querySelectorAll('button').forEach(b=>b.onclick=()=>start(+b.dataset.i));
+const drawWheel=()=>{
+  const seg=360/NAMES.length,r=100;let h='';
+  NAMES.forEach((n,i)=>{const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180,am=((i+.5)*seg-90);
+    h+=`<path d="M0 0L${r*Math.cos(a0)} ${r*Math.sin(a0)}A${r} ${r} 0 0 1 ${r*Math.cos(a1)} ${r*Math.sin(a1)}Z" fill="${COLS[i%4]}" stroke="#000" stroke-width="2"/>`;
+    h+=`<text transform="rotate(${am}) translate(60 0) rotate(90)" text-anchor="middle" dominant-baseline="middle" fill="${i%4==2?'#1a1a1a':'#fff'}" font-family="Inter,sans-serif" font-weight="600" font-size="15">${n}</text>`});
+  h+=`<circle r="14" fill="#000" stroke="#f2c14e" stroke-width="3"/>`;
+  $('w').innerHTML=h};
+drawWheel();
+function start(i){me=i;spun=false;$('hi').textContent=`Ahoj ${NAMES[i]}!`;
+  $('pick').classList.add('hide');$('spin').classList.remove('hide');
+  $('res').classList.add('hide');$('go').classList.remove('hide');$('sub').classList.remove('hide')}
+$('go').onclick=()=>{if(spun)return;spun=true;$('go').classList.add('hide');
+  const t=NAMES.indexOf(P[me]),seg=360/NAMES.length;
+  const target=360-(t+.5)*seg+(Math.random()-.5)*seg*.6;
+  rot+=360*6+((target-rot%360)+360)%360;
+  $('w').style.transform=`rotate(${rot}deg)`;
+  setTimeout(()=>{$('who').textContent=P[me];$('sub').classList.add('hide');$('res').classList.remove('hide')},
+    matchMedia('(prefers-reduced-motion: reduce)').matches?50:4700)};
+$('back').onclick=()=>{$('spin').classList.add('hide');$('pick').classList.remove('hide')};
 }
 {
 const c=document.getElementById('snow'),x=c.getContext('2d');let W,H,f=[];
